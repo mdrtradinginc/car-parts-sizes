@@ -9,7 +9,7 @@
     main{max-width:1300px;margin:auto;padding:28px;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0002}
     h1{margin:0 0 6px}.subtitle,.formula,#status{color:#6b7280}.toolbar{display:flex;gap:12px;align-items:center;margin:20px 0}
     #search{flex:1;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.table-wrap{overflow-x:auto}
-    table{width:100%;min-width:1100px;border-collapse:collapse}th,td{padding:10px;border:1px solid #d1d5db;text-align:left}
+    table{width:100%;min-width:900px;border-collapse:collapse}th,td{padding:10px;border:1px solid #d1d5db;text-align:left}
     th{color:#fff;background:#1f4e78}tbody tr:nth-child(even){background:#f8fafc}
     input[type=number]{width:92px;padding:7px;border:1px solid #cbd5e1;border-radius:5px}.dim{font-weight:bold;color:#1f4e78}
     .pages{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:18px}
@@ -20,14 +20,15 @@
 <body>
   <main>
     <h1>Car Parts Sizes</h1>
-    <p class="subtitle">Estimated shipping measurements based on part titles. Edit any value to recalculate DIM.</p>
+    <p class="subtitle">Enter or review measurements, then export the complete table as a CSV file.</p>
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Search Partslink number or title...">
+      <input id="search" type="search" placeholder="Search Partslink number...">
+      <button id="export" type="button">Export CSV</button>
       <span id="count">Loading parts...</span>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Partslink Number</th><th>Title</th><th>Weight (lb)</th><th>Length (in)</th><th>Width (in)</th><th>Height (in)</th><th>DIM</th><th>Accuracy</th></tr></thead>
+        <thead><tr><th>Partslink Number</th><th>Weight (lb)</th><th>Length (in)</th><th>Width (in)</th><th>Height (in)</th><th>DIM</th><th>Accuracy</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
     </div>
@@ -38,21 +39,23 @@
   <script>
     const perPage=100,body=document.getElementById("body"),search=document.getElementById("search"),
       count=document.getElementById("count"),pageLabel=document.getElementById("page"),
-      prev=document.getElementById("prev"),next=document.getElementById("next"),status=document.getElementById("status");
+      prev=document.getElementById("prev"),next=document.getElementById("next"),
+      exportButton=document.getElementById("export"),status=document.getElementById("status");
     let parts=[],filtered=[],page=1;
 
     function parseCSV(text){
       return text.replace(/\r/g,"").split("\n").slice(1).filter(Boolean).map(line=>{
         const values=line.split(",");
-        return {number:values[0].trim(),title:values[1].trim(),weight:values[2],length:values[3],
-          width:values[4],height:values[5],dim:values[6],accuracy:values[7]};
+        return {number:(values[0]||"").trim(),weight:values[1]||"",length:values[2]||"",
+          width:values[3]||"",height:values[4]||"",dim:values[5]||"",accuracy:values[6]||""};
       });
     }
 
-    function calculate(row){
+    function calculate(row,part){
       const value=name=>parseFloat(row.querySelector("."+name).value)||0;
       const dim=value("length")+(value("width")*2)+(value("height")*2);
-      row.querySelector(".dim").textContent=Number.isInteger(dim)?dim:dim.toFixed(2);
+      part.dim=Number.isInteger(dim)?String(dim):dim.toFixed(2);
+      row.querySelector(".dim").textContent=part.dim;
     }
 
     function render(){
@@ -62,11 +65,11 @@
       const fragment=document.createDocumentFragment();
       filtered.slice((page-1)*perPage,page*perPage).forEach(part=>{
         const row=document.createElement("tr");
-        [part.number,part.title].forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell)});
+        const numberCell=document.createElement("td");numberCell.textContent=part.number;row.appendChild(numberCell);
         ["weight","length","width","height"].forEach(name=>{
           const cell=document.createElement("td"),input=document.createElement("input");
           input.type="number";input.min="0";input.step="any";input.className=name;input.value=part[name];
-          if(name!=="weight")input.addEventListener("input",()=>calculate(row));
+          input.addEventListener("input",()=>{part[name]=input.value;if(name!=="weight")calculate(row,part)});
           cell.appendChild(input);row.appendChild(cell);
         });
         const dim=document.createElement("td");dim.className="dim";dim.textContent=part.dim;row.appendChild(dim);
@@ -81,16 +84,25 @@
 
     function filter(){
       const q=search.value.trim().toLowerCase();
-      filtered=q?parts.filter(p=>p.number.toLowerCase().includes(q)||p.title.toLowerCase().includes(q)):parts;
+      filtered=q?parts.filter(p=>p.number.toLowerCase().includes(q)):parts;
       page=1;render();
+    }
+
+    function exportCSV(){
+      const header="Partslink Number,Weight (lb),Length (in),Width (in),Height (in),DIM,Accuracy Score (%)";
+      const rows=parts.map(p=>[p.number,p.weight,p.length,p.width,p.height,p.dim,p.accuracy].join(","));
+      const blob=new Blob([[header,...rows].join("\n")+"\n"],{type:"text/csv;charset=utf-8"});
+      const link=document.createElement("a");
+      link.href=URL.createObjectURL(blob);link.download="car-parts-sizes.csv";link.click();
+      URL.revokeObjectURL(link.href);
     }
 
     search.addEventListener("input",filter);
     prev.addEventListener("click",()=>{page--;render()});
     next.addEventListener("click",()=>{page++;render()});
-    const dataFiles=Array.from({length:70},(_,i)=>"parts/parts-"+String(i+1).padStart(3,"0")+".csv");
-    Promise.all(dataFiles.map(file=>fetch(file).then(r=>{if(!r.ok)throw Error("Could not load "+file);return r.text()}))).then(files=>{
-      parts=files.flatMap(parseCSV);filtered=parts;render();
+    exportButton.addEventListener("click",exportCSV);
+    fetch("parts.csv").then(r=>{if(!r.ok)throw Error("Could not load parts.csv");return r.text()}).then(text=>{
+      parts=parseCSV(text);filtered=parts;render();
     }).catch(error=>{count.textContent="Parts unavailable";status.textContent=error.message;status.className="error"});
   </script>
 </body>
