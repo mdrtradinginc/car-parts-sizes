@@ -101,8 +101,9 @@
     prev.addEventListener("click",()=>{page--;render()});
     next.addEventListener("click",()=>{page++;render()});
     exportButton.addEventListener("click",exportCSV);
-    fetch("parts.csv").then(r=>{if(!r.ok)throw Error("Could not load parts.csv");return r.text()}).then(text=>{
-      parts=parseCSV(text);filtered=parts;render();
+    const dataFiles=Array.from({length:45},(_,i)=>"parts/parts-"+String(i+1).padStart(3,"0")+".csv");
+    Promise.all(dataFiles.map(file=>fetch(file).then(r=>{if(!r.ok)throw Error("Could not load "+file);return r.text()}))).then(files=>{
+      parts=files.flatMap(parseCSV);filtered=parts;render();
     }).catch(error=>{count.textContent="Parts unavailable";status.textContent=error.message;status.className="error"});
   </script>
 </body>
