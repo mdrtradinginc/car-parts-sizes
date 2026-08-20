@@ -1,2 +1,170 @@
-car parts 2026
-Updated — August 20, 2026
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Parts Sizes</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #1f2937;
+      background: #f3f4f6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      margin: 0 0 22px;
+      color: #6b7280;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      text-align: left;
+    }
+
+    th {
+      color: #ffffff;
+      background: #1f4e78;
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    input {
+      width: 100%;
+      min-width: 90px;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font: inherit;
+    }
+
+    .title-input {
+      min-width: 220px;
+    }
+
+    .dim-value {
+      font-weight: bold;
+      color: #1f4e78;
+    }
+
+    button {
+      margin-top: 18px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 6px;
+      color: #ffffff;
+      background: #1f4e78;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #163a5b;
+    }
+
+    .formula {
+      margin-top: 16px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Car Parts Sizes</h1>
+    <p class="subtitle">Enter measurements to calculate DIM automatically.</p>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Partslink Number</th>
+            <th>Title</th>
+            <th>Weight</th>
+            <th>Length</th>
+            <th>Width</th>
+            <th>Height</th>
+            <th>DIM</th>
+          </tr>
+        </thead>
+        <tbody id="parts-table-body"></tbody>
+      </table>
+    </div>
+
+    <button type="button" id="add-part">Add Part</button>
+    <p class="formula">DIM = Length + (Width × 2) + (Height × 2)</p>
+  </main>
+
+  <script>
+    const tableBody = document.getElementById("parts-table-body");
+    const addPartButton = document.getElementById("add-part");
+
+    function calculateDim(row) {
+      const length = parseFloat(row.querySelector(".length").value) || 0;
+      const width = parseFloat(row.querySelector(".width").value) || 0;
+      const height = parseFloat(row.querySelector(".height").value) || 0;
+      const dim = length + (width * 2) + (height * 2);
+
+      row.querySelector(".dim-value").textContent =
+        Number.isInteger(dim) ? dim : dim.toFixed(2);
+    }
+
+    function addPartRow() {
+      const row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td><input type="text" aria-label="Partslink Number"></td>
+        <td><input class="title-input" type="text" aria-label="Title"></td>
+        <td><input type="number" min="0" step="any" aria-label="Weight"></td>
+        <td><input class="length" type="number" min="0" step="any" aria-label="Length"></td>
+        <td><input class="width" type="number" min="0" step="any" aria-label="Width"></td>
+        <td><input class="height" type="number" min="0" step="any" aria-label="Height"></td>
+        <td class="dim-value">0</td>
+      `;
+
+      row.querySelectorAll(".length, .width, .height").forEach((input) => {
+        input.addEventListener("input", () => calculateDim(row));
+      });
+
+      tableBody.appendChild(row);
+    }
+
+    addPartButton.addEventListener("click", addPartRow);
+    addPartRow();
+  </script>
+</body>
+</html>
