@@ -9,7 +9,7 @@
     main{max-width:1300px;margin:auto;padding:28px;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0002}
     h1{margin:0 0 6px}.subtitle,.formula,#status{color:#6b7280}.toolbar{display:flex;gap:12px;align-items:center;margin:20px 0}
     #search{flex:1;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.table-wrap{overflow-x:auto}
-    table{width:100%;min-width:1000px;border-collapse:collapse}th,td{padding:10px;border:1px solid #d1d5db;text-align:left}
+    table{width:100%;min-width:1100px;border-collapse:collapse}th,td{padding:10px;border:1px solid #d1d5db;text-align:left}
     th{color:#fff;background:#1f4e78}tbody tr:nth-child(even){background:#f8fafc}
     input[type=number]{width:92px;padding:7px;border:1px solid #cbd5e1;border-radius:5px}.dim{font-weight:bold;color:#1f4e78}
     .pages{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:18px}
@@ -20,14 +20,14 @@
 <body>
   <main>
     <h1>Car Parts Sizes</h1>
-    <p class="subtitle">Search the complete Partslink list and enter measurements to calculate DIM.</p>
+    <p class="subtitle">Estimated shipping measurements based on part titles. Edit any value to recalculate DIM.</p>
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search Partslink number or title...">
       <span id="count">Loading parts...</span>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Partslink Number</th><th>Title</th><th>Weight</th><th>Length</th><th>Width</th><th>Height</th><th>DIM</th></tr></thead>
+        <thead><tr><th>Partslink Number</th><th>Title</th><th>Weight (lb)</th><th>Length (in)</th><th>Width (in)</th><th>Height (in)</th><th>DIM</th><th>Accuracy</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
     </div>
@@ -43,8 +43,9 @@
 
     function parseCSV(text){
       return text.replace(/\r/g,"").split("\n").slice(1).filter(Boolean).map(line=>{
-        const comma=line.indexOf(",");
-        return {number:line.slice(0,comma).trim(),title:line.slice(comma+1).trim()};
+        const values=line.split(",");
+        return {number:values[0].trim(),title:values[1].trim(),weight:values[2],length:values[3],
+          width:values[4],height:values[5],dim:values[6],accuracy:values[7]};
       });
     }
 
@@ -64,11 +65,13 @@
         [part.number,part.title].forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell)});
         ["weight","length","width","height"].forEach(name=>{
           const cell=document.createElement("td"),input=document.createElement("input");
-          input.type="number";input.min="0";input.step="any";input.className=name;
+          input.type="number";input.min="0";input.step="any";input.className=name;input.value=part[name];
           if(name!=="weight")input.addEventListener("input",()=>calculate(row));
           cell.appendChild(input);row.appendChild(cell);
         });
-        const dim=document.createElement("td");dim.className="dim";dim.textContent="0";row.appendChild(dim);fragment.appendChild(row);
+        const dim=document.createElement("td");dim.className="dim";dim.textContent=part.dim;row.appendChild(dim);
+        const accuracy=document.createElement("td");accuracy.textContent=part.accuracy+"%";row.appendChild(accuracy);
+        fragment.appendChild(row);
       });
       body.appendChild(fragment);
       count.textContent=filtered.length.toLocaleString()+" parts";
