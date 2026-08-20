@@ -5,166 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Car Parts Sizes</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 32px;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #1f2937;
-      background: #f3f4f6;
-    }
-
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 28px;
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 28px;
-    }
-
-    .subtitle {
-      margin: 0 0 22px;
-      color: #6b7280;
-    }
-
-    .table-wrapper {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      min-width: 900px;
-      border-collapse: collapse;
-    }
-
-    th,
-    td {
-      padding: 12px;
-      border: 1px solid #d1d5db;
-      text-align: left;
-    }
-
-    th {
-      color: #ffffff;
-      background: #1f4e78;
-      white-space: nowrap;
-    }
-
-    tbody tr:nth-child(even) {
-      background: #f8fafc;
-    }
-
-    input {
-      width: 100%;
-      min-width: 90px;
-      padding: 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      font: inherit;
-    }
-
-    .title-input {
-      min-width: 220px;
-    }
-
-    .dim-value {
-      font-weight: bold;
-      color: #1f4e78;
-    }
-
-    button {
-      margin-top: 18px;
-      padding: 10px 18px;
-      border: 0;
-      border-radius: 6px;
-      color: #ffffff;
-      background: #1f4e78;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #163a5b;
-    }
-
-    .formula {
-      margin-top: 16px;
-      color: #6b7280;
-      font-size: 14px;
-    }
+    *{box-sizing:border-box}body{margin:0;padding:32px;font-family:Arial,sans-serif;color:#1f2937;background:#f3f4f6}
+    main{max-width:1300px;margin:auto;padding:28px;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0002}
+    h1{margin:0 0 6px}.subtitle,.formula,#status{color:#6b7280}.toolbar{display:flex;gap:12px;align-items:center;margin:20px 0}
+    #search{flex:1;padding:11px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}.table-wrap{overflow-x:auto}
+    table{width:100%;min-width:1000px;border-collapse:collapse}th,td{padding:10px;border:1px solid #d1d5db;text-align:left}
+    th{color:#fff;background:#1f4e78}tbody tr:nth-child(even){background:#f8fafc}
+    input[type=number]{width:92px;padding:7px;border:1px solid #cbd5e1;border-radius:5px}.dim{font-weight:bold;color:#1f4e78}
+    .pages{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:18px}
+    button{padding:9px 16px;border:0;border-radius:6px;color:#fff;background:#1f4e78;cursor:pointer}button:disabled{opacity:.45}
+    .error{color:#b91c1c!important}
   </style>
 </head>
 <body>
-  <main class="container">
+  <main>
     <h1>Car Parts Sizes</h1>
-    <p class="subtitle">Enter measurements to calculate DIM automatically.</p>
-
-    <div class="table-wrapper">
+    <p class="subtitle">Search the complete Partslink list and enter measurements to calculate DIM.</p>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search Partslink number or title...">
+      <span id="count">Loading parts...</span>
+    </div>
+    <div class="table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th>Partslink Number</th>
-            <th>Title</th>
-            <th>Weight</th>
-            <th>Length</th>
-            <th>Width</th>
-            <th>Height</th>
-            <th>DIM</th>
-          </tr>
-        </thead>
-        <tbody id="parts-table-body"></tbody>
+        <thead><tr><th>Partslink Number</th><th>Title</th><th>Weight</th><th>Length</th><th>Width</th><th>Height</th><th>DIM</th></tr></thead>
+        <tbody id="body"></tbody>
       </table>
     </div>
-
-    <button type="button" id="add-part">Add Part</button>
+    <div class="pages"><button id="prev">Previous</button><span id="page">Page 1</span><button id="next">Next</button></div>
     <p class="formula">DIM = Length + (Width × 2) + (Height × 2)</p>
+    <p id="status"></p>
   </main>
-
   <script>
-    const tableBody = document.getElementById("parts-table-body");
-    const addPartButton = document.getElementById("add-part");
+    const perPage=100,body=document.getElementById("body"),search=document.getElementById("search"),
+      count=document.getElementById("count"),pageLabel=document.getElementById("page"),
+      prev=document.getElementById("prev"),next=document.getElementById("next"),status=document.getElementById("status");
+    let parts=[],filtered=[],page=1;
 
-    function calculateDim(row) {
-      const length = parseFloat(row.querySelector(".length").value) || 0;
-      const width = parseFloat(row.querySelector(".width").value) || 0;
-      const height = parseFloat(row.querySelector(".height").value) || 0;
-      const dim = length + (width * 2) + (height * 2);
-
-      row.querySelector(".dim-value").textContent =
-        Number.isInteger(dim) ? dim : dim.toFixed(2);
-    }
-
-    function addPartRow() {
-      const row = document.createElement("tr");
-
-      row.innerHTML = `
-        <td><input type="text" aria-label="Partslink Number"></td>
-        <td><input class="title-input" type="text" aria-label="Title"></td>
-        <td><input type="number" min="0" step="any" aria-label="Weight"></td>
-        <td><input class="length" type="number" min="0" step="any" aria-label="Length"></td>
-        <td><input class="width" type="number" min="0" step="any" aria-label="Width"></td>
-        <td><input class="height" type="number" min="0" step="any" aria-label="Height"></td>
-        <td class="dim-value">0</td>
-      `;
-
-      row.querySelectorAll(".length, .width, .height").forEach((input) => {
-        input.addEventListener("input", () => calculateDim(row));
+    function parseCSV(text){
+      return text.replace(/\r/g,"").split("\n").slice(1).filter(Boolean).map(line=>{
+        const comma=line.indexOf(",");
+        return {number:line.slice(0,comma).trim(),title:line.slice(comma+1).trim()};
       });
-
-      tableBody.appendChild(row);
     }
 
-    addPartButton.addEventListener("click", addPartRow);
-    addPartRow();
+    function calculate(row){
+      const value=name=>parseFloat(row.querySelector("."+name).value)||0;
+      const dim=value("length")+(value("width")*2)+(value("height")*2);
+      row.querySelector(".dim").textContent=Number.isInteger(dim)?dim:dim.toFixed(2);
+    }
+
+    function render(){
+      const total=Math.max(1,Math.ceil(filtered.length/perPage));
+      page=Math.min(page,total);
+      body.replaceChildren();
+      const fragment=document.createDocumentFragment();
+      filtered.slice((page-1)*perPage,page*perPage).forEach(part=>{
+        const row=document.createElement("tr");
+        [part.number,part.title].forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell)});
+        ["weight","length","width","height"].forEach(name=>{
+          const cell=document.createElement("td"),input=document.createElement("input");
+          input.type="number";input.min="0";input.step="any";input.className=name;
+          if(name!=="weight")input.addEventListener("input",()=>calculate(row));
+          cell.appendChild(input);row.appendChild(cell);
+        });
+        const dim=document.createElement("td");dim.className="dim";dim.textContent="0";row.appendChild(dim);fragment.appendChild(row);
+      });
+      body.appendChild(fragment);
+      count.textContent=filtered.length.toLocaleString()+" parts";
+      pageLabel.textContent="Page "+page+" of "+total;
+      prev.disabled=page===1;next.disabled=page===total;
+    }
+
+    function filter(){
+      const q=search.value.trim().toLowerCase();
+      filtered=q?parts.filter(p=>p.number.toLowerCase().includes(q)||p.title.toLowerCase().includes(q)):parts;
+      page=1;render();
+    }
+
+    search.addEventListener("input",filter);
+    prev.addEventListener("click",()=>{page--;render()});
+    next.addEventListener("click",()=>{page++;render()});
+    const dataFiles=Array.from({length:70},(_,i)=>"parts/parts-"+String(i+1).padStart(3,"0")+".csv");
+    Promise.all(dataFiles.map(file=>fetch(file).then(r=>{if(!r.ok)throw Error("Could not load "+file);return r.text()}))).then(files=>{
+      parts=files.flatMap(parseCSV);filtered=parts;render();
+    }).catch(error=>{count.textContent="Parts unavailable";status.textContent=error.message;status.className="error"});
   </script>
 </body>
 </html>
